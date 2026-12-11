@@ -34,6 +34,7 @@ from ...platform import (
     MluKernelRequirement,
     NpuKernelRequirement,
     NvidiaGpuPlatform,
+    XpuKernelRequirement,
 )
 from ...registry import register_op
 from .causal_conv1d.standard import eager as conv_eager
@@ -102,6 +103,16 @@ register_op(
 register_op(
     "rms_norm_gated",
     "standard",
+    "fla",
+    description="flash-linear-attention fused RMSNorm with a SiLU gate",
+    wrapper=rms_fla.wrapper,
+    requirement=XpuKernelRequirement(),
+    requires=("fla",),
+)
+
+register_op(
+    "rms_norm_gated",
+    "standard",
     "torch_npu",
     description="Fused RMSNorm using torch_npu; SiLU uses npu_swiglu and sigmoid uses the eager gate",
     wrapper=rms_torch_npu.wrapper,
@@ -143,6 +154,16 @@ register_op(
     description="flash-linear-attention depthwise causal convolution with variable-length support",
     wrapper=conv_fla.wrapper,
     requirement=NpuKernelRequirement(),
+    requires=("fla",),
+)
+
+register_op(
+    "causal_conv1d",
+    "standard",
+    "fla",
+    description="flash-linear-attention depthwise causal convolution with variable-length support",
+    wrapper=conv_fla.wrapper,
+    requirement=XpuKernelRequirement(),
     requires=("fla",),
 )
 
@@ -192,6 +213,16 @@ register_op(
     description="flash-linear-attention chunked gated delta rule with variable-length support",
     wrapper=chunk_fla.wrapper,
     requirement=NpuKernelRequirement(),
+    requires=("fla",),
+)
+
+register_op(
+    "chunk_gated_delta_rule",
+    "standard",
+    "fla",
+    description="flash-linear-attention chunked gated delta rule with variable-length support",
+    wrapper=chunk_fla.wrapper,
+    requirement=XpuKernelRequirement(),
     requires=("fla",),
 )
 

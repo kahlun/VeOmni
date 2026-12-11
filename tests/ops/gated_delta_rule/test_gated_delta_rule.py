@@ -49,12 +49,13 @@ from tests.ops.utils import is_nvidia_cuda_available, make_grad_leaves
 from tests.tools.gdn_reference import torch_gdn_reference
 from veomni.ops import resolve_op
 from veomni.ops.registry import OpEntry
-from veomni.utils.device import IS_CUDA_AVAILABLE, IS_MLU_AVAILABLE, IS_NPU_AVAILABLE
+from veomni.utils.device import IS_CUDA_AVAILABLE, IS_MLU_AVAILABLE, IS_NPU_AVAILABLE, IS_XPU_AVAILABLE
 
 
 _FLA_DEVICE_CASES = (
     pytest.param("cuda", marks=pytest.mark.skipif(not IS_CUDA_AVAILABLE, reason="FLA needs a CUDA GPU")),
     pytest.param("mlu", marks=pytest.mark.skipif(not IS_MLU_AVAILABLE, reason="FLA needs an MLU")),
+    pytest.param("xpu", marks=pytest.mark.skipif(not IS_XPU_AVAILABLE, reason="FLA needs an Intel GPU")),
 )
 _TRITON_UTILS_MODULE = "veomni.ops.kernels.gated_delta_rule.vendor.triton.utils"
 

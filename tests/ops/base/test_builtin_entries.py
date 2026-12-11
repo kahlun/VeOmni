@@ -26,6 +26,7 @@ from veomni.ops.platform import (
     NpuKernelRequirement,
     NvidiaGpuPlatform,
     RocmGpuPlatform,
+    XpuKernelRequirement,
 )
 
 
@@ -52,6 +53,7 @@ _GPU_NVIDIA_SM90_TO_SM100 = ("gpu", (("nvidia", 90, 100),))
 _GPU_ROCM = ("gpu", (("rocm", None, None),))
 _NPU = ("npu", ())
 _MLU = ("mlu", ())
+_XPU = ("xpu", ())
 
 
 _BUILTIN_ENTRIES = (
@@ -127,16 +129,19 @@ _BUILTIN_ENTRIES = (
     ("rms_norm_gated", "standard", "fla", "cuda", _GPU, ("fla",)),
     ("rms_norm_gated", "standard", "fla", "mlu", _MLU, ("fla",)),
     ("rms_norm_gated", "standard", "fla", "npu", _NPU, ("fla",)),
+    ("rms_norm_gated", "standard", "fla", "xpu", _XPU, ("fla",)),
     ("rms_norm_gated", "standard", "torch_npu", "npu", _NPU, ()),
     ("causal_conv1d", "standard", "eager", "any", _ANY, ()),
     ("causal_conv1d", "standard", "fla", "cuda", _GPU, ("fla",)),
     ("causal_conv1d", "standard", "fla", "mlu", _MLU, ("fla",)),
     ("causal_conv1d", "standard", "fla", "npu", _NPU, ("fla",)),
+    ("causal_conv1d", "standard", "fla", "xpu", _XPU, ("fla",)),
     ("causal_conv1d", "standard", "triton", "npu", _NPU, ("triton",)),
     ("chunk_gated_delta_rule", "standard", "eager", "any", _ANY, ()),
     ("chunk_gated_delta_rule", "standard", "fla", "cuda", _GPU, ("fla",)),
     ("chunk_gated_delta_rule", "standard", "fla", "mlu", _MLU, ("fla",)),
     ("chunk_gated_delta_rule", "standard", "fla", "npu", _NPU, ("fla",)),
+    ("chunk_gated_delta_rule", "standard", "fla", "xpu", _XPU, ("fla",)),
     (
         "chunk_gated_delta_rule",
         "standard",
@@ -286,6 +291,8 @@ def _requirement_metadata(requirement):
         return "npu", ()
     if isinstance(requirement, MluKernelRequirement):
         return "mlu", ()
+    if isinstance(requirement, XpuKernelRequirement):
+        return "xpu", ()
     raise AssertionError(f"unexpected requirement type: {type(requirement).__name__}")
 
 
