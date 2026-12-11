@@ -45,7 +45,10 @@ _TOY_CONFIG = "tests/toy_config/qwen4_exp_toy"
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 
 try:
-    from fla.modules.convolution import causal_conv1d as _causal_conv1d_fn  # noqa: F401
+    try:
+        from fla.modules.causal_conv1d import causal_conv1d as _causal_conv1d_fn  # noqa: F401
+    except ImportError:  # flash-linear-attention < 0.6.0
+        from fla.modules.convolution import causal_conv1d as _causal_conv1d_fn  # noqa: F401
     from fla.ops.gated_delta_rule import chunk_gated_delta_rule as _chunk_gated_delta_rule_fn  # noqa: F401
     from flash_attn import flash_attn_varlen_func as _flash_attn_varlen_func  # noqa: F401
 except ImportError:

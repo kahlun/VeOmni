@@ -1761,7 +1761,7 @@ class OpsImplementationConfig:
         default="fla",
         metadata={
             "help": "Varlen depthwise causal conv1d implementation (Qwen3.5/Qwen4-Exp GatedDeltaNet pre-mixer). "
-            "'fla' (default) uses fla.modules.convolution.causal_conv1d (requires flash-linear-attention, GPU, MLU, NPU, or Intel XPU). "
+            "'fla' (default) uses fla's causal_conv1d (requires flash-linear-attention, GPU, MLU, NPU, or Intel XPU). "
             "'eager' leaves causal_conv1d_fn unset; the varlen training path then raises "
             "because no torch fallback handles cu_seqlens. "
             "'triton' uses the vendored Triton-Ascend kernel (requires triton-ascend, NPU). "
