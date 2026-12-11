@@ -33,7 +33,10 @@ def wrapper(
 ) -> Tensor:
     """FLA Triton causal conv1d. Returns ``y`` only. Lazy-imports ``fla``."""
     del seq_idx
-    from fla.modules.convolution import causal_conv1d
+    try:
+        from fla.modules.causal_conv1d import causal_conv1d
+    except ImportError:  # flash-linear-attention < 0.6.0
+        from fla.modules.convolution import causal_conv1d
 
     cu_opt = optional_tensor(cu_seqlens)
     if cu_opt is not None and cu_opt.device != x.device:
