@@ -42,7 +42,7 @@ bash train.sh tasks/train_text.py configs/text/qwen3.yaml \
 ## Known Limitations
 
 - **No fused kernels yet.** Liger, fused MoE and the other CUDA kernels are not available, and the FlashAttention backends are not registered for Intel GPU yet; ops run on `eager` and attention on `sdpa`.
-- **No linear-attention models yet.** Models with gated delta net layers, such as Qwen3.5, need the `fla` kernels for packed sequences, and those are not registered for Intel GPU.
+- **Linear-attention models need `flash-linear-attention` 0.6.1 or newer.** Models with gated delta net layers, such as Qwen3.5, use the `fla` rows for `rms_norm_gated`, `causal_conv1d` and `chunk_gated_delta_rule` (their defaults) on Intel GPU; the eager rows do not support packed sequences. Earlier FLA releases call `tl.make_block_ptr`, which the Triton build shipped with recent XPU PyTorch no longer provides. The first steps run Triton autotuning and can take several minutes.
 - **No expert parallelism.** Set `model.accelerator.ep_size=1` until an XPU-compatible implementation is available.
 - **Low-precision ReduceScatter transport is CUDA-only.**
 - **No `torch.compile` or async activation offload.** `model.accelerator.torch_compile.enable` is CUDA-only and raises on Intel GPU; async activation offload runs only on CUDA and NPU and leaves activations on the Intel GPU.
