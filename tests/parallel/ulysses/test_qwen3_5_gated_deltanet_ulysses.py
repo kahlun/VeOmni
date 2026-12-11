@@ -30,9 +30,12 @@ pytestmark = [
 
 
 try:
-    from fla.modules.convolution import causal_conv1d as causal_conv1d_fn
-except Exception:
-    causal_conv1d_fn = None
+    from fla.modules.causal_conv1d import causal_conv1d as causal_conv1d_fn
+except ImportError:
+    try:  # flash-linear-attention < 0.6.0
+        from fla.modules.convolution import causal_conv1d as causal_conv1d_fn
+    except Exception:
+        causal_conv1d_fn = None
 
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 
