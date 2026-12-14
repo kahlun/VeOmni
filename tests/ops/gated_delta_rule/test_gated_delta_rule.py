@@ -49,12 +49,13 @@ from tests.ops.utils import is_nvidia_cuda_available, make_grad_leaves
 from tests.tools.gdn_reference import torch_gdn_reference
 from veomni.ops import resolve_op
 from veomni.ops.registry import OpEntry
-from veomni.utils.device import IS_CUDA_AVAILABLE, IS_MLU_AVAILABLE, IS_NPU_AVAILABLE
+from veomni.utils.device import IS_CUDA_AVAILABLE, IS_MLU_AVAILABLE, IS_NPU_AVAILABLE, IS_XPU_AVAILABLE
 
 
 _FLA_DEVICE_CASES = (
     pytest.param("cuda", marks=pytest.mark.skipif(not IS_CUDA_AVAILABLE, reason="FLA needs a CUDA GPU")),
     pytest.param("mlu", marks=pytest.mark.skipif(not IS_MLU_AVAILABLE, reason="FLA needs an MLU")),
+    pytest.param("xpu", marks=pytest.mark.skipif(not IS_XPU_AVAILABLE, reason="FLA needs an Intel GPU")),
 )
 _TRITON_UTILS_MODULE = "veomni.ops.kernels.gated_delta_rule.vendor.triton.utils"
 
@@ -314,6 +315,39 @@ def test_causal_conv1d_fla_matches_eager(device):
     assert torch.allclose(x_e.grad, x_o.grad, atol=GDN_FUSED_GRAD_ATOL, rtol=GDN_FUSED_GRAD_RTOL)
     assert torch.allclose(w_e.grad, w_o.grad, atol=GDN_FUSED_GRAD_ATOL, rtol=GDN_FUSED_GRAD_RTOL)
     assert torch.allclose(b_e.grad, b_o.grad, atol=GDN_FUSED_GRAD_ATOL, rtol=GDN_FUSED_GRAD_RTOL)
+
+
+@pytest.mark.parametrize("device", _FLA_DEVICE_CASES)
+def test_causal_conv1d_fla_packed_matches_separate_sequences(device):
+    """Packed ``cu_seqlens`` with a boundary off the 64-token chunk grid matches per-sequence eager."""
+    pytest.importorskip("fla")
+    eager = resolve_op("causal_conv1d", "standard", "eager").wrapper
+    other = resolve_op("causal_conv1d", "standard", "fla").wrapper
+    torch.manual_seed(13)
+    lengths, dim, kernel = (61, 67), 256, 4
+    x = torch.randn(1, sum(lengths), dim, device=device, dtype=torch.bfloat16)
+    weight = torch.randn(dim, kernel, device=device, dtype=torch.bfloat16)
+    bias = torch.randn(dim, device=device, dtype=torch.bfloat16)
+    cu = torch.tensor([0, 61, 128], device=device, dtype=torch.int32)
+
+    # FP64 CPU reference: the shared weight/bias gradients sum every token, and
+    # separate BF16 eager calls would round each partial sum before adding.
+    x_e, w_e, b_e = make_grad_leaves(*(tensor.cpu().double() for tensor in (x, weight, bias)))
+    x_o, w_o, b_o = make_grad_leaves(x, weight, bias)
+    out_e = torch.cat([eager(chunk, w_e, b_e, activation="silu") for chunk in x_e.split(lengths, dim=1)], dim=1)
+    out_o = other(x_o, w_o, b_o, cu_seqlens=cu, activation="silu")
+    torch.testing.assert_close(out_o.float().cpu(), out_e.float(), atol=GDN_FUSED_ATOL, rtol=GDN_FUSED_RTOL)
+
+    grad_output = torch.randn_like(out_o)
+    out_e.backward(grad_output.cpu().double())
+    out_o.backward(grad_output)
+    for actual, expected in zip((x_o, w_o, b_o), (x_e, w_e, b_e), strict=True):
+        torch.testing.assert_close(
+            actual.grad.float().cpu(),
+            expected.grad.float(),
+            atol=GDN_FUSED_GRAD_ATOL,
+            rtol=GDN_FUSED_GRAD_RTOL,
+        )
 
 
 @pytest.mark.skipif(not IS_NPU_AVAILABLE, reason="causal_conv1d npu needs torch_npu")
@@ -662,6 +696,45 @@ def test_chunk_gated_delta_rule_fla_matches_eager(device):
         torch.testing.assert_close(
             actual.grad,
             expected.grad,
+            atol=GDN_CHUNK_GRAD_ATOL,
+            rtol=GDN_CHUNK_GRAD_RTOL,
+        )
+
+
+@pytest.mark.parametrize("device", _FLA_DEVICE_CASES)
+def test_chunk_gated_delta_rule_fla_packed_matches_separate_sequences(device):
+    """Packed ``cu_seqlens`` with a boundary off the 64-token chunk grid matches per-sequence eager."""
+    pytest.importorskip("fla")
+    eager = resolve_op("chunk_gated_delta_rule", "standard", "eager").wrapper
+    other = resolve_op("chunk_gated_delta_rule", "standard", "fla").wrapper
+    torch.manual_seed(19)
+    lengths, heads, dim = (61, 67), 4, 64
+    seq = sum(lengths)
+    q = torch.randn(1, seq, heads, dim, device=device, dtype=torch.bfloat16)
+    k = torch.randn(1, seq, heads, dim, device=device, dtype=torch.bfloat16)
+    v = torch.randn(1, seq, heads, dim, device=device, dtype=torch.bfloat16)
+    g = -torch.rand(1, seq, heads, device=device, dtype=torch.float32) * 0.5
+    beta = torch.rand(1, seq, heads, device=device, dtype=torch.bfloat16)
+    cu = torch.tensor([0, 61, 128], device=device, dtype=torch.int32)
+    grad_output = torch.randn_like(v)
+
+    q_e, k_e, v_e, g_e, b_e = make_grad_leaves(q, k, v, g, beta)
+    q_o, k_o, v_o, g_o, b_o = make_grad_leaves(q, k, v, g, beta)
+    # Independent eager calls reset the recurrent state at the packed boundary.
+    segments = [tensor.split(lengths, dim=1) for tensor in (q_e, k_e, v_e, g_e, b_e)]
+    out_e = torch.cat(
+        [eager(*inputs, use_qk_l2norm_in_kernel=True)[0] for inputs in zip(*segments, strict=True)], dim=1
+    )
+    out_o, _ = other(q_o, k_o, v_o, g_o, b_o, cu_seqlens=cu, use_qk_l2norm_in_kernel=True)
+    torch.testing.assert_close(out_o.float(), out_e.float(), atol=GDN_CHUNK_ATOL, rtol=GDN_CHUNK_RTOL)
+
+    out_e.backward(grad_output)
+    out_o.backward(grad_output)
+    for actual, expected in zip((q_o, k_o, v_o, g_o, b_o), (q_e, k_e, v_e, g_e, b_e), strict=True):
+        assert torch.isfinite(actual.grad).all()
+        torch.testing.assert_close(
+            actual.grad.float(),
+            expected.grad.float(),
             atol=GDN_CHUNK_GRAD_ATOL,
             rtol=GDN_CHUNK_GRAD_RTOL,
         )
