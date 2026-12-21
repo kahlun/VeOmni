@@ -252,7 +252,47 @@
     ]
   },
   {
-    "name": "xpu-unit-27",
+    "name": "xpu-unit-32",
+    "suite": "unit",
+    "args": [
+      "-v",
+      "-s",
+      "-x",
+      "tests/optim/test_swap_adamw.py"
+    ]
+  },
+  {
+    "name": "xpu-unit-33",
+    "suite": "unit",
+    "args": [
+      "-v",
+      "-s",
+      "-x",
+      "tests/optim/test_swap_adamw_device.py"
+    ]
+  },
+  {
+    "name": "xpu-unit-34",
+    "suite": "unit",
+    "args": [
+      "-v",
+      "-s",
+      "-x",
+      "tests/optim/test_muon_offload.py"
+    ]
+  },
+  {
+    "name": "xpu-unit-35",
+    "suite": "unit",
+    "args": [
+      "-v",
+      "-s",
+      "-x",
+      "tests/optim/test_muon_unit.py"
+    ]
+  },
+  {
+    "name": "xpu-unit-36",
     "suite": "unit",
     "args": [
       "-v",
@@ -262,7 +302,7 @@
     ]
   },
   {
-    "name": "xpu-unit-28",
+    "name": "xpu-unit-37",
     "suite": "unit",
     "args": [
       "-v",

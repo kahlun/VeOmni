@@ -57,8 +57,19 @@ _XPU = ("xpu", ())
 
 
 _BUILTIN_ENTRIES = (
+    ("moe_unpermute", "alias", "eager", "any", _ANY, ()),
+    ("moe_unpermute", "alias", "triton", "cuda", _GPU_NVIDIA_SM70, ("triton",)),
+    ("moe_unpermute", "alias", "triton", "npu", _NPU, ("triton",)),
     ("moe_unpermute", "standard", "eager", "any", _ANY, ()),
     ("moe_unpermute", "standard", "triton", "cuda", _GPU_NVIDIA_SM70, ("triton",)),
+    ("moe_token_permute", "standard", "eager", "any", _ANY, ()),
+    ("moe_token_permute", "standard", "torch_npu", "npu", _NPU, ()),
+    ("moe_token_unpermute", "standard", "eager", "any", _ANY, ()),
+    ("moe_token_unpermute", "standard", "torch_npu", "npu", _NPU, ()),
+    ("dllm_hole_attention", "standard", "eager", "any", _ANY, ()),
+    ("dllm_hole_attention", "standard", "triton", "cuda", _GPU_NVIDIA, ("triton",)),
+    ("wide_varlen_attention", "standard", "eager", "any", _ANY, ()),
+    ("wide_varlen_attention", "standard", "triton", "cuda", _GPU_NVIDIA, ("triton",)),
     ("async_ulysses_qkv", "standard", "eager", "any", _ANY, ()),
     ("async_ulysses_qkv", "dit", "eager", "any", _ANY, ()),
     ("async_ulysses_qkv", "bagel", "eager", "any", _ANY, ()),
@@ -164,6 +175,8 @@ _BUILTIN_ENTRIES = (
     ("cross_entropy_loss", "standard", "liger_kernel", "mlu", _MLU, ("liger_kernel",)),
     ("cross_entropy_loss", "standard", "chunk_loss", "any", _ANY, ()),
     ("cross_entropy_loss", "standard", "chunk_loss", "npu", _NPU, ()),
+    ("cross_entropy_loss", "weighted", "eager", "any", _ANY, ()),
+    ("cross_entropy_loss", "weighted", "chunk_loss", "any", _ANY, ()),
     ("token_logprobs", "standard", "eager", "any", _ANY, ()),
     ("token_logprobs", "standard", "flash_attn", "cuda", _GPU, ("flash_attn.ops.triton.cross_entropy",)),
     ("token_logprobs", "standard", "torch_npu", "npu", _NPU, ()),
@@ -319,6 +332,8 @@ def test_builtin_entry_catalog_is_exact():
 
 
 _BUILTIN_DEFAULT_ENTRIES = {
+    ("moe_unpermute", "alias", "triton", "cuda"),
+    ("moe_unpermute", "alias", "triton", "npu"),
     ("minimax_sparse_attention", "standard", "torch_npu", "npu"),
     ("chunk_kda", "kimi_k3", "ascendc", "npu"),
     ("cross_entropy_loss", "standard", "liger_kernel", "cuda"),
