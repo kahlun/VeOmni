@@ -11,6 +11,11 @@ manifest=${1/cuda/gpu}
 if [[ $1 == cuda && $2 == unit ]] && changed veomni/distributed/sequence_parallel veomni/models/transformers/qwen3_5; then
     args+=(--include-conditional=22-unit)
 fi
+if [[ $1 == xpu && $2 == unit ]] && changed \
+    veomni/distributed/sequence_parallel veomni/models/transformers/qwen3_5 veomni/ops/kernels/gated_delta_rule \
+    tests/parallel/ulysses/test_qwen3_5_gated_deltanet_ulysses.py "scripts/ci/accelerator/suites/$manifest.json"; then
+    args+=(--include-conditional=xpu-unit-37)
+fi
 if changed \
     veomni/distributed/{moe,fsdp2/grad_scaling.py,hccl_options.py,hccl_premul_sum.py,clip_grad_norm.py} \
     veomni/ops/kernels/moe_experts veomni/models/transformers/qwen3_5_moe veomni/utils/moe_monitor.py \

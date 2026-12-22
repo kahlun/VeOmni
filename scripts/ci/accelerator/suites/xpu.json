@@ -304,6 +304,7 @@
   {
     "name": "xpu-unit-37",
     "suite": "unit",
+    "conditional": true,
     "args": [
       "-v",
       "-s",
