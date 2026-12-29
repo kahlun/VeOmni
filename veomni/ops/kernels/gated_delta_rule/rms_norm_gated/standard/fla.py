@@ -29,7 +29,10 @@ def wrapper(
     activation: str | None = "silu",
 ) -> Tensor:
     """FLA fused ``rms_norm(x) * act(gate)`` for a SiLU or sigmoid gate. Lazy-imports ``fla``."""
-    from fla.modules.fused_norm_gate import rms_norm_gated
+    try:
+        from fla.modules.norm.fused_norm_gate import rms_norm_gated
+    except ImportError:  # flash-linear-attention < 0.6.0
+        from fla.modules.fused_norm_gate import rms_norm_gated
 
     from ...optional import optional_tensor
 

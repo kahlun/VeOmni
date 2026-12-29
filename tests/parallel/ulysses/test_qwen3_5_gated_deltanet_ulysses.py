@@ -30,9 +30,12 @@ pytestmark = [
 
 
 try:
-    from fla.modules.convolution import causal_conv1d as causal_conv1d_fn
-except Exception:
-    causal_conv1d_fn = None
+    from fla.modules.causal_conv1d import causal_conv1d as causal_conv1d_fn
+except ImportError:
+    try:  # flash-linear-attention < 0.6.0
+        from fla.modules.convolution import causal_conv1d as causal_conv1d_fn
+    except Exception:
+        causal_conv1d_fn = None
 
 os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
 
@@ -338,6 +341,7 @@ def _run_gated_deltanet_sp_fw_bw(rank: int, world_size: int, init_file: str) -> 
 
 
 @pytest.mark.launch_plan(provider=from_parameter("world_size", device="accelerator"))
+@pytest.mark.skipif(runner_device_count() < 2, reason="Requires two devices")
 @pytest.mark.parametrize("world_size", [2])
 def test_qwen3_5_gated_deltanet_sp_equivalence(world_size):
     """Ensure SP partitioned forward outputs and grads match the non-SP baseline across all batch/seq shapes."""
@@ -412,6 +416,7 @@ def _run_gated_deltanet_sp_determinism(rank: int, world_size: int, init_file: st
 
 
 @pytest.mark.launch_plan(provider=from_parameter("world_size", device="accelerator"))
+@pytest.mark.skipif(runner_device_count() < 2, reason="Requires two devices")
 @pytest.mark.parametrize("world_size", [2])
 def test_qwen3_5_gated_deltanet_forward_deterministic_sp(world_size):
     """Ensure repeated SP forward passes are deterministic per rank across bsz in {1, 4} and seq_len in {8, 2048, 32768}."""
