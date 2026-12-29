@@ -17,9 +17,15 @@ pip install -e . transformers==5.27.0 "huggingface-hub>=2.4.0,<3.0"
 
 Container images that already ship the XPU PyTorch stack, such as `vllm/vllm-openai-xpu`, work too; install VeOmni into them the same way.
 
+Models with gated delta net layers, such as Qwen3.5, also need `flash-linear-attention`:
+
+```bash
+pip install "flash-linear-attention>=0.6.1"
+```
+
 ## Configuration
 
-Intel GPU runs every op on its `eager` backend: the per-op fields (`rms_norm_implementation`, `moe_implementation`, and so on) resolve to `eager` when left unset. Set the attention backend explicitly, since the default `flash_attention_2` is not registered for Intel GPU in VeOmni yet:
+Intel GPU runs most ops on their `eager` backend: per-op fields such as `rms_norm_implementation` and `moe_implementation` resolve to `eager` when left unset. The linear-attention ops (`rms_norm_gated`, `causal_conv1d` and `chunk_gated_delta_rule`) default to `fla` instead. Set the attention backend explicitly, since the default `flash_attention_2` is not registered for Intel GPU in VeOmni yet:
 
 ```bash
 --model.ops_implementation.attn_implementation sdpa
